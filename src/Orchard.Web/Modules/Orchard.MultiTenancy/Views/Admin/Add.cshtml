@@ -46,7 +46,7 @@
                 <span data-controllerid="sqlDatabaseOption">
                     <label for="DatabaseConnectionString">@T("Connection string")</label>
                     @Html.TextBoxFor(svm => svm.DatabaseConnectionString, new { @class = "text large" })
-                    <span class="hint">@T("Example:") @T("Data Source=sqlServerName;Initial Catalog=dbName;User ID=userName;Password=password")</span>
+                    <span class="hint">@T("Example:") @T("Data Source=sqlServerName;Initial Catalog=dbName;User ID=userName;Password=<your-password>")</span>
                 </span>
                 <span data-controllerid="sqlDatabaseOption">
                     <label for="DatabaseTablePrefix">@T("Database table prefix")</label>
