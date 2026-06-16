@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web;
 using Orchard.Services;
 
@@ -8,9 +9,21 @@ namespace Orchard.Core.Common.Services
 {
     public class BbcodeFilter : HtmlFilter
     {
+        // Matches dangerous URI schemes (javascript:, vbscript:, data:) with optional whitespace.
+        private static readonly Regex DangerousSchemePattern = new Regex(
+            @"^\s*(javascript|vbscript|data)\s*:", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         public override string ProcessContent(string text, HtmlFilterContext context)
         {
             return BbcodeReplace(text, context);
+        }
+
+        private static bool IsSafeUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return false;
+
+            return !DangerousSchemePattern.IsMatch(url);
         }
 
         // Can be moved somewhere else once we have IoC enabled body text filters.
@@ -48,7 +61,16 @@ namespace Orchard.Core.Common.Services
 
                 // substitue [url] by <a>
                 sb.Remove(start, end - start + 6);
-                sb.Insert(start, string.Format("<a href=\"{0}\">{0}</a>", url));
+
+                if (IsSafeUrl(url))
+                {
+                    var encodedUrl = HttpUtility.HtmlEncode(url);
+                    sb.Insert(start, string.Format("<a href=\"{0}\">{0}</a>", encodedUrl));
+                }
+                else
+                {
+                    sb.Insert(start, HttpUtility.HtmlEncode(url));
+                }
             }
 
             // [url={url}]
@@ -75,7 +97,17 @@ namespace Orchard.Core.Common.Services
 
                 // Substitute [url] by <a>.
                 sb.Remove(start, end - start + 6);
-                sb.Insert(start, string.Format("<a href=\"{0}\">{1}</a>", url, title));
+
+                if (IsSafeUrl(url))
+                {
+                    var encodedUrl = HttpUtility.HtmlEncode(url);
+                    var encodedTitle = HttpUtility.HtmlEncode(title);
+                    sb.Insert(start, string.Format("<a href=\"{0}\">{1}</a>", encodedUrl, encodedTitle));
+                }
+                else
+                {
+                    sb.Insert(start, HttpUtility.HtmlEncode(title));
+                }
             }
 
             // [img]
@@ -98,7 +130,7 @@ namespace Orchard.Core.Common.Services
 
                 var url = text.Substring(start + 5, end - start - 5);
 
-                // Substitue [url] by <a>.
+                // Substitue [img] by <img>.
                 sb.Remove(start, end - start + 6);
 
                 if (!string.IsNullOrEmpty(url))
@@ -107,7 +139,11 @@ namespace Orchard.Core.Common.Services
                         url = VirtualPathUtility.ToAbsolute(url);
                 }
 
-                sb.Insert(start, string.Format("<img src=\"{0}\" />", url));
+                if (IsSafeUrl(url))
+                {
+                    var encodedUrl = HttpUtility.HtmlEncode(url);
+                    sb.Insert(start, string.Format("<img src=\"{0}\" />", encodedUrl));
+                }
             }
 
             return sb.ToString();
